@@ -1,11 +1,11 @@
-//! Displays an image in a window created by sdl2.
+//! Displays an image in a window created by sdl3.
 
 use image::{
     buffer::ConvertBuffer,
     imageops::{resize, FilterType},
     GenericImageView, RgbaImage,
 };
-use sdl2::{
+use sdl3::{
     event::{Event, WindowEvent},
     keyboard::Keycode,
     pixels::{Color, PixelFormatEnum},
@@ -43,8 +43,8 @@ where
     let window_width = window_width.max(MIN_WINDOW_DIMENSION);
     let window_height = window_height.max(MIN_WINDOW_DIMENSION);
 
-    // Initialise sdl2 window
-    let sdl = sdl2::init().expect("couldn't create sdl2 context");
+    // Initialise sdl3 window
+    let sdl = sdl3::init().expect("couldn't create sdl3 context");
     let video_subsystem = sdl.video().expect("couldn't create video subsystem");
 
     let mut windows: Vec<Window> = Vec::with_capacity(images.len());
@@ -53,7 +53,7 @@ where
         let mut window = video_subsystem
             .window(title, window_width, window_height)
             .resizable()
-            .allow_highdpi()
+            .high_pixel_density()
             .build()
             .expect("couldn't create window");
 
@@ -66,7 +66,7 @@ where
     }
 
     {
-        use sdl2::video::WindowPos::Positioned;
+        use sdl3::video::WindowPos::Positioned;
 
         let (base_position_x, base_position_y) = windows[0].position();
         for (i, window) in windows.iter_mut().enumerate() {
@@ -76,27 +76,23 @@ where
                 Positioned(base_position_y),
             );
 
-            let (window_pos_x, _window_pos_y) = window.position();
-            let display_bounds = video_subsystem
-                .display_bounds(0)
-                .expect("No bounds found for that display.");
-            let screen_width = display_bounds.w;
-            if window_pos_x + window_width as i32 > screen_width {
-                window.set_position(
-                    Positioned(screen_width - window_width as i32),
-                    Positioned(base_position_y),
-                );
-            }
+            // let (window_pos_x, _window_pos_y) = window.position();
+            // let display_bounds = video_subsystem
+            //     .display_bounds(0)
+            //     .expect("No bounds found for that display.");
+            // let screen_width = display_bounds.w;
+            // if window_pos_x + window_width as i32 > screen_width {
+            //     window.set_position(
+            //         Positioned(screen_width - window_width as i32),
+            //         Positioned(base_position_y),
+            //     );
+            // }
         }
     }
 
     let mut canvases: Vec<WindowCanvas> = Vec::with_capacity(images.len());
     for window in windows.into_iter() {
-        let canvas = window
-            .into_canvas()
-            .software()
-            .build()
-            .expect("couldn't create canvas");
+        let canvas = window.into_canvas();
         canvases.push(canvas);
     }
 
@@ -124,7 +120,6 @@ where
 
     // Create and start event loop to keep window open until Esc
     let mut event_pump = sdl.event_pump().unwrap();
-    event_pump.enable_event(sdl2::event::EventType::Window);
     'running: loop {
         for event in event_pump.wait_iter() {
             match event {
@@ -139,7 +134,7 @@ where
                     ..
                 }
                 | Event::Window {
-                    win_event: WindowEvent::Close,
+                    win_event: WindowEvent::CloseRequested,
                     window_id,
                     ..
                 } => {
@@ -220,7 +215,7 @@ fn render_image_to_canvas<I>(
         image_width,
         image_height,
         image_width * CHANNEL_COUNT,
-        PixelFormatEnum::ABGR8888, // sdl2 expects bits from highest to lowest
+        PixelFormatEnum::ABGR8888.into(), // sdl3 expects bits from highest to lowest
     )
     .expect("couldn't create surface");
 
